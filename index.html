@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kas Siswa PWA</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#10b981">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen pb-10">
+
+    <div class="bg-emerald-600 text-white p-6 rounded-b-[2.5rem] shadow-lg mb-6">
+        <div class="max-w-md mx-auto">
+            <h1 class="text-2xl font-bold flex items-center gap-2">
+                📒 Kas Siswa Offline
+            </h1>
+            <p class="text-emerald-100 text-xs opacity-80">Catat SPP & Tabungan tanpa internet</p>
+        </div>
+    </div>
+
+    <main class="max-w-md mx-auto px-4 space-y-6">
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+            <h2 class="text-emerald-800 font-bold mb-4 flex items-center gap-2">➕ Tambah Data</h2>
+            <div class="space-y-4">
+                <input type="text" id="nama" placeholder="Nama Siswa" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-emerald-500 transition-all">
+                <div class="flex gap-2">
+                    <select id="jenis" class="flex-1 p-3 bg-slate-50 border border-slate-200 rounded-2xl outline-none">
+                        <option value="SPP">Bayar SPP</option>
+                        <option value="Tabungan">Tabungan</option>
+                    </select>
+                    <input type="number" id="jumlah" placeholder="Jumlah Rp" class="flex-1 p-3 bg-slate-50 border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <button onclick="simpanData()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 rounded-2xl shadow-md active:scale-95 transition-all">
+                    Simpan Catatan
+                </button>
+            </div>
+        </div>
+
+        <div class="space-y-3">
+            <div class="flex justify-between items-center px-2">
+                <h3 class="font-bold text-slate-700">Riwayat Transaksi</h3>
+                <button onclick="hapusSemua()" class="text-red-500 text-xs font-bold uppercase tracking-wider">Hapus Semua</button>
+            </div>
+            <div id="daftarCatatan" class="space-y-3">
+                </div>
+        </div>
+    </main>
+
+    <script>
+        // Logika Database Lokal (LocalStorage)
+        function renderData() {
+            const data = JSON.parse(localStorage.getItem('kas_siswa_db')) || [];
+            const kontainer = document.getElementById('daftarCatatan');
+            kontainer.innerHTML = '';
+
+            if (data.length === 0) {
+                kontainer.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm italic">Belum ada data tersimpan.</div>`;
+                return;
+            }
+
+            data.forEach((item, index) => {
+                const border = item.jenis === 'SPP' ? 'border-blue-500' : 'border-emerald-500';
+                const text = item.jenis === 'SPP' ? 'text-blue-600' : 'text-emerald-600';
+                
+                kontainer.innerHTML += `
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border-l-4 ${border} flex justify-between items-center">
+                        <div>
+                            <p class="font-bold text-slate-800">${item.nama}</p>
+                            <p class="text-[10px] text-slate-400 uppercase font-bold tracking-widest">${item.tanggal}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-black ${text}">Rp ${Number(item.jumlah).toLocaleString('id-ID')}</p>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">${item.jenis}</p>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function simpanData() {
+            const nama = document.getElementById('nama').value;
+            const jenis = document.getElementById('jenis').value;
+            const jumlah = document.getElementById('jumlah').value;
+            const tgl = new Date().toLocaleString('id-ID', {dateStyle: 'medium'});
+
+            if(!nama || !jumlah) return alert("Isi dulu bos!");
+
+            const data = JSON.parse(localStorage.getItem('kas_siswa_db')) || [];
+            data.unshift({ nama, jenis, jumlah, tanggal: tgl });
+            localStorage.setItem('kas_siswa_db', JSON.stringify(data));
+
+            document.getElementById('nama').value = '';
+            document.getElementById('jumlah').value = '';
+            renderData();
+        }
+
+        function hapusSemua() {
+            if(confirm("Yakin hapus semua data?")) {
+                localStorage.removeItem('kas_siswa_db');
+                renderData();
+            }
+        }
+
+        // Register Service Worker untuk Offline
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js')
+                .then(() => console.log("Offline Ready!"))
+                .catch(err => console.log("SW Error:", err));
+        }
+
+        window.onload = renderData;
+    </script>
+</body>
+</html>
+
